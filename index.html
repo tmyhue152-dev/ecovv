@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco Sorting Quest: Phiên bản Chuyên nghiệp</title>
+    <style>
+        :root { --gold: #ffd700; --eco: #00ffcc; --danger: #ff4444; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { background-color: #0a0e14; color: white; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+
+        /* --- KHUNG GAME CHUYÊN NGHIỆP --- */
+        #game-wrapper { position: relative; width: 800px; height: 600px; border: 4px solid #1a2634; border-radius: 20px; overflow: hidden; background: #1a1005; box-shadow: 0 0 40px rgba(0,0,0,0.8); }
+
+        /* Bầu trời & Thông số */
+        #sky-area { height: 120px; background: linear-gradient(to bottom, #0f2027, #203a43, #2c5364); border-bottom: 4px solid #3e2723; position: relative; z-index: 10; }
+        .hud { position: absolute; top: 10px; left: 20px; right: 20px; display: flex; justify-content: space-between; font-size: 0.95rem; letter-spacing: 1px; color: var(--eco); }
+        .energy-bar-bg { width: 150px; height: 10px; background: #333; border-radius: 5px; margin-top: 5px; overflow: hidden; border: 1px solid var(--eco); }
+        #energy-fill { width: 100%; height: 100%; background: var(--eco); transition: 0.3s; }
+
+        #robot-pilot { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); font-size: 60px; filter: drop-shadow(0 0 10px var(--eco)); }
+
+        /* Máy gắp */
+        #rope { position: absolute; top: 100px; left: 50%; width: 2px; height: 20px; background: #aaa; transform-origin: top center; z-index: 5; }
+        #claw { position: absolute; bottom: -20px; left: -20px; width: 40px; height: 40px; font-size: 30px; text-shadow: 0 0 10px white; }
+
+        /* Lòng đất */
+        #underground { position: relative; height: 480px; background: repeating-linear-gradient(0deg, #1a1005, #261608 100px); }
+        .treasure { position: absolute; cursor: pointer; filter: drop-shadow(0 0 8px rgba(255,215,0,0.6)); transition: transform 0.2s; }
+
+        /* --- BẢNG CÂU HỎI (HUD) --- */
+        #quiz-overlay { position: absolute; inset: 0; background: rgba(5, 11, 20, 0.95); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; border: 2px solid var(--eco); margin: 20px; border-radius: 20px; animation: glowPulse 2s infinite; }
+        @keyframes glowPulse { 0% { box-shadow: 0 0 5px var(--eco); } 50% { box-shadow: 0 0 20px var(--eco); } 100% { box-shadow: 0 0 5px var(--eco); } }
+
+        .quiz-card { text-align: center; max-width: 80%; }
+        .target-name { font-size: 2.8rem; color: white; margin: 20px 0; font-weight: 900; text-transform: uppercase; letter-spacing: 3px; }
+        .btn-group { display: flex; gap: 15px; margin-top: 30px; }
+        .btn-opt { padding: 15px 25px; border: 2px solid var(--eco); background: transparent; color: var(--eco); font-weight: bold; cursor: pointer; border-radius: 10px; transition: 0.3s; font-size: 1.1rem; }
+        .btn-opt:hover { background: var(--eco); color: #000; transform: translateY(-3px); }
+
+        /* --- MÀN HÌNH BẮT ĐẦU/KẾT THÚC --- */
+        .screen { position: absolute; inset: 0; background: #050b14; z-index: 200; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        .title { font-size: 4rem; color: var(--eco); text-shadow: 0 0 20px var(--eco); margin-bottom: 10px; }
+        .start-btn { background: var(--eco); color: #000; padding: 15px 60px; font-size: 1.4rem; font-weight: 900; border: none; border-radius: 50px; cursor: pointer; margin-top: 30px; box-shadow: 0 0 20px var(--eco); transition: 0.2s; }
+        .start-btn:hover { transform: scale(1.05); }
+
+        .stem-panel { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px; margin: 20px; text-align: left; border-left: 4px solid var(--eco); max-width: 600px;}
+    </style>
+</head>
+<body>
+
+    <audio id="snd-click"><source src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+    <audio id="snd-correct"><source src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+    <audio id="snd-wrong"><source src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3"></audio>
+
+    <div id="start-screen" class="screen">
+        <h1 class="title">ECO QUEST</h1>
+        <p style="color: #888;">BẬC THẦY PHÂN LOẠI RÁC THẢI • NĂM 2085</p>
+        <div style="max-width: 500px; margin-top: 20px; font-size: 0.95rem; line-height: 1.6;">
+            Trái Đất đang ngập tràn rác thải. Hãy điều khiển Eco-Bot thu hồi các lõi năng lượng cổ đại và phân loại chính xác để hồi sinh hành tinh xanh!
+        </div>
+        <button class="start-btn" onclick="initGame()">BẮT ĐẦU</button>
+    </div>
+
+    <div id="game-wrapper">
+        <div id="sky-area">
+            <div class="hud">
+                <div>NHIỆM VỤ: <span id="q-count">1</span>/5</div>
+                <div>NĂNG LƯỢNG <div class="energy-bar-bg"><div id="energy-fill"></div></div></div>
+                <div>ĐIỂM: <span id="score">0</span></div>
+            </div>
+            <div id="robot-pilot">🤖</div>
+            <div id="rope"><div id="claw">⚓</div></div>
+        </div>
+        <div id="underground"></div>
+
+        <div id="quiz-overlay">
+            <div class="quiz-card">
+                <p style="color: var(--eco); letter-spacing: 2px; font-weight: bold;">ĐÃ THU HOẠCH! PHÂN LOẠI VẬT PHẨM:</p>
+                <h2 id="target-name" class="target-name">VẬT PHẨM</h2>
+                <div class="btn-group">
+                    <button class="btn-opt" onclick="submitAnswer('recycle')">TÁI CHẾ</button>
+                    <button class="btn-opt" onclick="submitAnswer('organic')">HỮU CƠ</button>
+                    <button class="btn-opt" onclick="submitAnswer('hazardous')">NGUY HẠI</button>
+                </div>
+                <p id="feedback" style="margin-top: 20px; font-weight: bold;"></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="end-screen" class="screen" style="display:none">
+        <h1 class="title">HOÀN THÀNH NHIỆM VỤ</h1>
+        <h2 id="final-score" style="margin: 10px 0; font-size: 2rem;">ĐIỂM SỐ: 0</h2>
+        
+        <div class="stem-panel">
+            <h3 style="color: var(--eco); margin-bottom: 10px;">💡 KIẾN THỨC STEM:</h3>
+            <p>• <b>Chai nhựa (Tái chế):</b> Cần tới 450 năm để một chai nhựa phân hủy. Tái chế giúp tiết kiệm năng lượng và chống ô nhiễm đại dương.</p>
+            <p>• <b>Lõi táo (Hữu cơ):</b> Rác hữu cơ khi phân hủy có thể tạo ra phân bón giàu dinh dưỡng cho đất.</p>
+            <p>• <b>Pin cũ (Nguy hại):</b> Chứa nhiều kim loại nặng độc hại, nếu không xử lý sẽ làm ô nhiễm nghiêm trọng nguồn nước ngầm.</p>
+        </div>
+        <button class="start-btn" onclick="location.reload()">CHƠI LẠI</button>
+    </div>
+
+    <script>
+        const missionItems = [
+            { name: 'Chai Nhựa', type: 'recycle', icon: '💎' },
+            { name: 'Lõi Táo', type: 'organic', icon: '🔋' },
+            { name: 'Pin đã qua sử dụng', type: 'hazardous', icon: '🎁' },
+            { name: 'Hộp Giấy', type: 'recycle', icon: '💰' },
+            { name: 'Vỏ Chuối', type: 'organic', icon: '📀' }
+        ];
+
+        let currentMission = 0;
+        let score = 0;
+        let energy = 100;
+        let angle = 0;
+        let angleDir = 1.2;
+        let ropeLen = 20;
+        let state = "swing"; 
+        let active = false;
+
+        function initGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            active = true;
+            spawnItems();
+            requestAnimationFrame(loop);
+            
+            // Năng lượng giảm dần theo thời gian
+            setInterval(() => { 
+                if(active && state == "swing") {
+                    energy -= 0.8; 
+                    if(energy < 0) energy = 0;
+                    updateHUD();
+                } 
+            }, 200);
+        }
+
+        function spawnItems() {
+            const world = document.getElementById('underground');
+            missionItems.forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = 'treasure';
+                div.id = 'item-' + i;
+                div.innerHTML = item.icon;
+                div.style.fontSize = '55px';
+                div.style.left = (130 + i * 125) + 'px';
+                div.style.top = (180 + Math.random() * 180) + 'px';
+                world.appendChild(div);
+            });
+        }
+
+        function loop() {
+            if (!active) return;
+
+            const rope = document.getElementById('rope');
+            if (state === "swing") {
+                angle += angleDir;
+                if (Math.abs(angle) > 70) angleDir *= -1;
+                rope.style.transform = `rotate(${angle}deg)`;
+            } 
+            else if (state === "drop") {
+                ropeLen += 5;
+                rope.style.height = ropeLen + 'px';
+                if (ropeLen > 500) state = "pull";
+                checkHit();
+            } 
+            else if (state === "pull") {
+                ropeLen -= 4;
+                rope.style.height = ropeLen + 'px';
+                
+                const tr = document.getElementById('item-' + currentMission);
+                if (tr.dataset.caught === "true") {
+                    const rad = (angle + 90) * (Math.PI / 180);
+                    tr.style.left = (400 + Math.cos(rad) * ropeLen - 25) + 'px';
+                    tr.style.top = (100 + Math.sin(rad) * ropeLen - 25) + 'px';
+                }
+
+                if (ropeLen <= 20) {
+                    state = "swing";
+                    if (tr.dataset.caught === "true") startQuiz();
+                }
+            }
+            requestAnimationFrame(loop);
+        }
+
+        function checkHit() {
+            const claw = document.getElementById('claw').getBoundingClientRect();
+            const target = document.getElementById('item-' + currentMission).getBoundingClientRect();
+            if (claw.right > target.left && claw.left < target.right && claw.bottom > target.top && claw.top < target.bottom) {
+                document.getElementById('item-' + currentMission).dataset.caught = "true";
+                document.getElementById('snd-click').play();
+                state = "pull";
+            }
+        }
+
+        function startQuiz() {
+            active = false;
+            document.getElementById('quiz-overlay').style.display = 'flex';
+            document.getElementById('target-name').innerText = missionItems[currentMission].name;
+            document.getElementById('feedback').innerText = "";
+        }
+
+        function submitAnswer(ans) {
+            const correct = missionItems[currentMission].type;
+            const fb = document.getElementById('feedback');
+            if (ans === correct) {
+                score += 10;
+                energy = Math.min(100, energy + 20);
+                fb.innerText = "✓ CHÍNH XÁC! +10 ĐIỂM";
+                fb.style.color = "var(--eco)";
+                document.getElementById('snd-correct').play();
+            } else {
+                fb.innerText = "× SAI RỒI, CỐ LÊN BẠN ƠI!";
+                fb.style.color = "var(--danger)";
+                document.getElementById('snd-wrong').play();
+            }
+
+            setTimeout(() => {
+                document.getElementById('item-' + currentMission).style.display = 'none';
+                document.getElementById('quiz-overlay').style.display = 'none';
+                currentMission++;
+                if (currentMission < missionItems.length && energy > 0) {
+                    active = true;
+                    ropeLen = 20;
+                    requestAnimationFrame(loop);
+                } else {
+                    gameOver();
+                }
+            }, 1800);
+        }
+
+        function updateHUD() {
+            document.getElementById('score').innerText = score;
+            document.getElementById('q-count').innerText = currentMission + 1;
+            document.getElementById('energy-fill').style.width = energy + "%";
+            if (energy <= 0) gameOver();
+        }
+
+        function gameOver() {
+            active = false;
+            document.getElementById('game-wrapper').style.display = 'none';
+            document.getElementById('end-screen').style.display = 'flex';
+            document.getElementById('final-score').innerText = "ĐIỂM SỐ: " + score + " / 50";
+        }
+
+        // Điều khiển
+        window.addEventListener('keydown', e => { 
+            if(e.code === 'Space' && state === "swing" && active) state = "drop"; 
+        });
+        const container = document.getElementById('game-wrapper');
+        container.addEventListener('mousedown', () => { 
+            if(state === "swing" && active) state = "drop"; 
+        });
+    </script>
+</body>
+</html>
